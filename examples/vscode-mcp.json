@@ -1,0 +1,12 @@
+{
+  "servers": {
+    "lossight": {
+      "type": "stdio",
+      "command": "/full/path/to/lossight-linux-amd64",
+      "args": ["mcp"],
+      "env": {
+        "LOSSIGHT_ALLOW_DIRS": "/path/to/captures"
+      }
+    }
+  }
+}
