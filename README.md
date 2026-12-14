@@ -127,6 +127,10 @@ Cline CLI: `~/.cline/data/settings/cline_mcp_settings.json`. Cline in VS Code: C
 }
 ```
 
+Cline loads MCP servers when a session starts. After editing `cline_mcp_settings.json`, start a new Cline task or session (in VS Code, reload the MCP servers), then ask for `capture_summary`. Use Cline's own MCP tool call; you do not need to write an MCP client.
+
+Windows (PowerShell): `Get-FileHash .\lossight-windows-amd64.exe -Algorithm SHA256`, then compare the result with the matching line in `SHA256SUMS`. On Windows the commands are PowerShell, not bash (for example, do not use `ls -la` or `2>/dev/null`). PowerShell download example: `Invoke-WebRequest -Uri https://github.com/getpathprobe/pathprobe-releases/releases/download/lossight-v0.3.0/lossight-windows-amd64.exe -OutFile lossight-windows-amd64.exe` and `Invoke-WebRequest -Uri https://github.com/getpathprobe/pathprobe-releases/releases/download/lossight-v0.3.0/SHA256SUMS -OutFile SHA256SUMS`.
+
 ## Command line
 
 These examples assume the file was renamed to `lossight` and put on PATH; otherwise use the full path to the program file in place of `lossight`.
