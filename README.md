@@ -35,6 +35,8 @@ Compare, find, index and the MCP tools `capture_compare` and `find_packets` need
 
 These are the 13 working tools:
 
+`tools/list` in 0.3.0 also returns 6 placeholder entries whose descriptions say "Not in this build": `capture_dhcp`, `capture_binding_segments`, `capture_scans`, `capture_throughput`, `capture_ntp` and `capture_interop`. Ignore them; they do nothing in this build.
+
 | Tool | What it does | License |
 |---|---|---|
 | `capture_summary` | Summarize a capture. The free tier gives counts only. | Trial |
@@ -102,6 +104,24 @@ See [examples/vscode-mcp.json](examples/vscode-mcp.json).
       "command": "/full/path/to/lossight-linux-amd64",
       "args": ["mcp"],
       "env": { "LOSSIGHT_ALLOW_DIRS": "/path/to/captures" }
+    }
+  }
+}
+```
+
+### Cline: `cline_mcp_settings.json`
+
+Cline CLI: `~/.cline/data/settings/cline_mcp_settings.json`. Cline in VS Code: Cline panel, MCP Servers icon, Configure tab, "Configure MCP Servers". See [llms-install.md](llms-install.md).
+
+```json
+{
+  "mcpServers": {
+    "lossight": {
+      "command": "/full/path/to/lossight-linux-amd64",
+      "args": ["mcp"],
+      "env": { "LOSSIGHT_ALLOW_DIRS": "/path/to/captures" },
+      "disabled": false,
+      "autoApprove": []
     }
   }
 }
