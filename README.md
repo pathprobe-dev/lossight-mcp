@@ -156,6 +156,18 @@ Cline CLI: `~/.cline/data/settings/cline_mcp_settings.json`. Cline in VS Code: C
 }
 ```
 
+### GitHub Copilot in VS Code
+
+GitHub Copilot agent mode uses the same VS Code MCP configuration ([examples/vscode-mcp.json](examples/vscode-mcp.json)): create `.vscode/mcp.json` in your workspace (or run **MCP: Open User Configuration** from the Command Palette) with the `servers` block above, then start the server from that file and pick Lossight's tools in the Copilot Chat agent tools list.
+
+### MCP bundles (.mcpb)
+
+For MCP clients and registries that install MCP Bundle (`.mcpb`) packages, Lossight 0.5.0 is also published as one bundle per platform on the [v0.5.0 release](https://github.com/pathprobe-dev/lossight-mcp/releases/tag/v0.5.0). Each bundle holds a `manifest.json` and the unmodified Lossight 0.5.0 binary for that platform (same SHA-256 as the direct downloads above). No source code is included.
+
+- Windows 10/11 x64: https://github.com/pathprobe-dev/lossight-mcp/releases/download/v0.5.0/lossight-mcp-0.5.0-windows-amd64.mcpb (SHA-256 `6ddbb0c5897b00f64afdbea4861de72e1e8d423df120887009c2115a50c1a3fb`)
+- Linux x86_64: https://github.com/pathprobe-dev/lossight-mcp/releases/download/v0.5.0/lossight-mcp-0.5.0-linux-amd64.mcpb (SHA-256 `d14afb5aa024da2f2c3e956917036fd399756ef56b61dc9c74a6ae0b899befbd`)
+- Linux arm64 / Raspberry Pi OS 64-bit: https://github.com/pathprobe-dev/lossight-mcp/releases/download/v0.5.0/lossight-mcp-0.5.0-linux-arm64.mcpb (SHA-256 `1d2d086de20281dda5b55bef243277fe79b2a122a3f62a4211690acf25bb8fbd`)
+
 Cline loads MCP servers when a session starts. After editing `cline_mcp_settings.json`, start a new Cline task or session (in VS Code, reload the MCP servers), then call `capture_summary` or `analyze`.
 
 ## Command line
