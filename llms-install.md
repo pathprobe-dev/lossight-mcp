@@ -95,7 +95,7 @@ Claude Code: `claude mcp add lossight -- /full/path/to/lossight-linux-amd64 mcp`
 
 1. Restart or start a new session in your MCP client so it loads the config (in VS Code Cline, reload MCP servers).
 2. Call `list_modules` with `{}` or `capture_summary` with `{"file": "/path/to/captures/sample.pcapng"}`.
-3. Lossight 0.6.0 exposes 20 working tools: `analyze`, `capture_summary`, `capture_findings`, `capture_vantage`, `capture_udp_gaps`, `capture_jitter`, `capture_dhcp`, `capture_binding_segments`, `capture_crypto`, `capture_scans`, `capture_throughput`, `capture_compare`, `find_packets`, `capture_ntp`, `capture_interop`, `mac_vendor_lookup`, `rules_status`, `list_modules`, `run_profile`, and `check_policy`.
+3. Lossight 0.6.0 exposes 25 tools: `analyze`, `capture_summary`, `capture_findings`, `capture_vantage`, `capture_udp_gaps`, `capture_jitter`, `capture_dhcp`, `capture_binding_segments`, `capture_crypto`, `capture_scans`, `capture_throughput`, `capture_compare`, `find_packets`, `capture_ntp`, `capture_interop`, `mac_vendor_lookup`, `rules_status`, `list_modules`, `run_profile`, `check_policy`, `capture_beacon`, `capture_dns_tunnel`, `capture_exfil`, `capture_mac_inventory`, and `capture_report`.
 4. The 72-hour trial starts on first run. `capture_compare` and `find_packets` require a paid license and return an error during the trial.
 
 More: https://getpathprobe.com/lossight/for-agents/ , https://getpathprobe.com/lossight/llms.txt , and https://youtu.be/aKRdTNBChfw . Support: service@getpathprobe.com

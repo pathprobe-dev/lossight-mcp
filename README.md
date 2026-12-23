@@ -29,7 +29,7 @@ Give Lossight a capture file and it returns plain-language findings with the evi
 
 ### Highlights in 0.6.0
 
-- **20 working MCP tools across 28 analysis modules**, including symptom-driven `analyze`, DHCP DORA (`capture_dhcp`), subscriber binding segments (`capture_binding_segments`), scan/sweep detection (`capture_scans`), TCP throughput diagnosis (`capture_throughput`), NTP audit (`capture_ntp`), and protocol interop checks (`capture_interop`).
+- **25 MCP tools across 28 analysis modules** (23 run in the free trial; `capture_compare` and `find_packets` need a paid license), including offline threat hunting (`capture_beacon`, `capture_dns_tunnel`, `capture_exfil`), the executive summary (`capture_report`), symptom-driven `analyze`, DHCP DORA (`capture_dhcp`), subscriber binding segments (`capture_binding_segments`), scan/sweep detection (`capture_scans`), TCP throughput diagnosis (`capture_throughput`), NTP audit (`capture_ntp`), and protocol interop checks (`capture_interop`). symptom-driven `analyze`, DHCP DORA (`capture_dhcp`), subscriber binding segments (`capture_binding_segments`), scan/sweep detection (`capture_scans`), TCP throughput diagnosis (`capture_throughput`), NTP audit (`capture_ntp`), and protocol interop checks (`capture_interop`).
 - **Cleaner terminal and JSON reports:** repeated findings are grouped into one line each with a count and hosts, summary first and advice once per finding type, weak-crypto lines fit in 80 columns, and answering servers are excluded from Telnet/cleartext client counts (`server_excluded` in JSON).
 - **Authenticode-signed Windows binaries** with an offline startup signature check and tamper hardening.
 - **PowerShell-safe MCP stdio:** skips a leading UTF-8 byte-order mark (BOM) on input so Windows pipes work on the first request.
@@ -50,7 +50,7 @@ One standalone binary per platform. No admin rights, no Npcap, and no Wireshark 
 
 ## The MCP server
 
-`lossight mcp` is a local stdio MCP server. There is no hosted endpoint and no API token. It reads only capture files under its working directory or under the directories listed in `LOSSIGHT_ALLOW_DIRS`. Nineteen tools are read-only and offline; `find_packets` is offline and can write a local `.lsidx` index file beside the capture when indexing is requested. None of the tools send network probes.
+`lossight mcp` is a local stdio MCP server. There is no hosted endpoint and no API token. It reads only capture files under its working directory or under the directories listed in `LOSSIGHT_ALLOW_DIRS`. 24 of the 25 tools are read-only and offline; `find_packets` is offline and can write a local `.lsidx` index file beside the capture when indexing is requested. None of the tools send network probes.
 
 ### All 25 MCP tools (Lossight 0.6.0)
 
@@ -76,8 +76,103 @@ One standalone binary per platform. No admin rights, no Npcap, and no Wireshark 
 | 18 | `list_modules` | none | List Lossight analysis modules and which ones this build runs. | Trial |
 | 19 | `run_profile` | `file` (req), `profile` (req) | Run a saved or built-in analysis profile against a capture. | Trial |
 | 20 | `check_policy` | `policy` (req) | Load a policy file and report its hash and native VLAN without changing the capture or network. | Trial |
+| 21 | `capture_beacon` | `file` (req) | Score per-flow inter-arrival periodicity and jitter for command-and-control style beacons (needs enough samples and a low coefficient of variation). | Trial |
+| 22 | `capture_dns_tunnel` | `file` (req) | Detect DNS tunneling: Shannon entropy on labels, long FQDNs, and high NXDOMAIN or TXT/NULL ratios per base domain. | Trial |
+| 23 | `capture_exfil` | `file` (req) | Detect outbound exfiltration spikes: asymmetric upload/download ratios and large bursts to rare external IPs or non-standard ports. | Trial |
+| 24 | `capture_mac_inventory` | `file` (req) | Inventory observed MAC addresses with the offline OUI table, flag multiple MACs per IP or gateway, and list unexpected internal services. | Trial |
+| 25 | `capture_report` | `file` (req), `include_html` | Return an executive summary of one capture and, when `include_html` is true, the self-contained HTML report. Does not write a file. | Trial |
 
 Every tool returns a JSON object or array in MCP `content[0].text`, with `isError: true` on invalid path, missing license, or parse error.
+
+## 10-Second AI Test Kit
+
+[`examples/sample-hunt.pcap`](examples/sample-hunt.pcap) is a small synthetic capture (87,946 bytes, 354 packets, about 11.9 minutes) made only from documentation and private addresses: internal hosts `10.10.0.10`-`10.10.0.12` and resolver `10.10.0.53` (RFC 1918), external hosts in `192.0.2.0/24`, `198.51.100.0/24` and `203.0.113.0/24` (RFC 5737), locally administered MACs `02:00:00:00:00:01`, `02:00:00:00:00:10`-`02:00:00:00:00:12`, and names under `example.com` and `example.net`. It holds normal background DNS, HTTP and TLS (HTTPS with SNI) traffic plus three planted hunt scenarios. SHA-256 `873aebff257cd5b5c989c33a317f88c61aa18b1ee036b6bf9a0f2e3d2e9a48ba`.
+
+Verified with the signed Lossight 0.6.0 Linux x86_64 binary over MCP stdio (`tools/call`):
+
+| Tool | Result on `examples/sample-hunt.pcap` |
+|---|---|
+| `capture_beacon` | 1 C2 beacon (Low): one internal host contacted one external host on port 443 on a regular interval (9 samples, interval 1m0s, jitter CV 0%). |
+| `capture_dns_tunnel` | 1 DNS tunnel (High): 20 TXT queries with long, high-entropy labels under `t.example.net` (label entropy 4.48). |
+| `capture_exfil` | 1 exfil spike (High): one internal host uploaded 43,524 bytes to a rare external host on port 443 and downloaded 537 bytes (ratio 81:1). |
+| `capture_report` | Hunt totals 1 beacon, 1 DNS tunnel, 1 exfil spike; verdict "Likely cause: dns-tunnel"; health score 53. |
+
+By default Lossight redacts IP addresses in its output (shown as `ip-1`, `ip-2` and so on). Re-create the capture, or make the larger scale capture used in the benchmark, with [`examples/generate_sample.py`](examples/generate_sample.py) (needs Python 3 and `pip install scapy`; output is deterministic for a given seed):
+
+```bash
+python3 examples/generate_sample.py examples/sample-hunt.pcap
+python3 examples/generate_sample.py --scale 20 large-hunt.pcap
+```
+
+### Get the sample
+
+```bash
+git clone https://github.com/pathprobe-dev/lossight-mcp.git
+```
+
+Or download just the file: https://raw.githubusercontent.com/pathprobe-dev/lossight-mcp/main/examples/sample-hunt.pcap
+
+Lossight reads capture files under the MCP server's working directory or under the directories listed in `LOSSIGHT_ALLOW_DIRS`. Give the tools the **full absolute path** to `sample-hunt.pcap`, and if the client reports `path is outside the allowed folders`, add the folder that holds the file to `LOSSIGHT_ALLOW_DIRS` in the server config (the `.mcpb` bundle does not set it).
+
+### Copy-paste prompts
+
+**Claude Desktop (.mcpb bundle):** install the Lossight 0.6.0 `.mcpb` for your platform from the list under [MCP bundles](#mcp-bundles-mcpb), clone or download the sample as above, then send:
+
+```text
+Use Lossight to run capture_beacon, capture_dns_tunnel, capture_exfil and capture_report on /full/path/to/lossight-mcp/examples/sample-hunt.pcap and summarize what each tool found.
+```
+
+**Cursor:** add Lossight to `.cursor/mcp.json` as shown under [Setup](#setup), set `LOSSIGHT_ALLOW_DIRS` to the folder with the sample, then ask in Agent chat:
+
+```text
+Use Lossight to run capture_beacon, capture_dns_tunnel, capture_exfil and capture_report on /full/path/to/lossight-mcp/examples/sample-hunt.pcap and summarize what each tool found.
+```
+
+**Claude Code:** run `claude mcp add lossight -e LOSSIGHT_ALLOW_DIRS=/full/path/to/lossight-mcp/examples -- /full/path/to/lossight-linux-amd64 mcp`, then send:
+
+```text
+Use Lossight to run capture_beacon, capture_dns_tunnel, capture_exfil and capture_report on /full/path/to/lossight-mcp/examples/sample-hunt.pcap and summarize what each tool found.
+```
+
+The hunt tools run in the free 72-hour trial.
+
+## Verified benchmark: tshark vs Lossight 0.6.0 MCP
+
+Same goal on both sides: check for periodic C2 beacons, check for DNS tunneling, check for outbound exfiltration spikes, and produce a full triage overview of the capture.
+
+- **tshark workflow, 5 commands:** TCP connection-start timing for the beacon check (`-Y "tcp.flags.syn==1 && tcp.flags.ack==0" -T fields`), DNS query names and types (`-Y "dns.flags.response==0" -T fields`), TCP conversations for the exfil check (`-z conv,tcp`), IP conversations (`-z conv,ip`) and the protocol hierarchy (`-z io,phs`). A second variant runs the same output in 3 commands by asking one `tshark` process for the three statistics together. Either way, tshark returns raw rows and statistics; spotting the beacon interval, the encoded DNS labels and the upload spike is left to the reader or the model.
+- **Lossight 0.6.0 MCP:** one `lossight mcp` stdio session with the MCP `initialize` handshake and 4 `tools/call` requests (`capture_beacon`, `capture_dns_tunnel`, `capture_exfil`, `capture_report`), each called with the bare file name from the capture's folder so the echoed path does not change the output size. Each hunt tool returns scored findings with a verdict, severity and evidence frames.
+
+Measured on a Linux x86_64 machine (Intel Xeon, Debian 13) with TShark (Wireshark) 4.4.19 and Lossight 0.6.0 (signed Linux x86_64 build). Wall-clock time is the median of 11 runs after 1 warmup run and includes process startup. ~tokens is stdout characters / 4, a rough estimate, not a real tokenizer.
+
+| Capture | Tool | Commands / tool calls | Median wall-clock (ms) | Stdout bytes | Stdout chars | ~tokens (chars/4) |
+|---|---|---|---|---|---|---|
+| `sample-hunt.pcap` (87,946 bytes, 354 packets) | tshark, 5 commands | 5 | 709.3 | 9,439 | 9,439 | 2,360 |
+| | tshark, 3 commands | 3 | 412.4 | 9,439 | 9,439 | 2,360 |
+| | Lossight MCP, all JSON-RPC stdout | 4 | 139.4 | 9,414 | 9,414 | 2,354 |
+| | Lossight MCP, tool-result text | 4 | 139.4 | 4,237 | 4,237 | 1,059 |
+| `large-hunt.pcap` (1,589,966 bytes, 6,935 packets, from `generate_sample.py --scale 20`) | tshark, 5 commands | 5 | 909.2 | 120,297 | 120,297 | 30,074 |
+| | tshark, 3 commands | 3 | 578.7 | 120,297 | 120,297 | 30,074 |
+| | Lossight MCP, all JSON-RPC stdout | 4 | 605.7 | 9,864 | 9,864 | 2,466 |
+| | Lossight MCP, tool-result text | 4 | 605.7 | 4,453 | 4,453 | 1,113 |
+
+"All JSON-RPC stdout" counts every response line the server writes, including the `initialize` reply and JSON string escaping. "Tool-result text" is the text inside each tool result, which is what an MCP client normally hands to the model.
+
+What the numbers show:
+
+- **Output size:** on the large capture, Lossight's tool-result text is 4,453 chars against 120,297 chars from the tshark workflow (about 27x less), and stays close to its size on the small capture because it returns findings, not per-packet or per-conversation rows. On the small capture the gap is smaller: 4,237 vs 9,439 chars of tool-result text, while all JSON-RPC stdout (9,414 bytes) is about the same as tshark.
+- **Commands:** Lossight needs 4 tool calls in one server session; the tshark workflow needs 5 commands, or 3 if the statistics share one process.
+- **Speed:** on the small capture Lossight finished in 139.4 ms against 412.4-709.3 ms for tshark, mostly because each `tshark` command pays its own startup. On the large capture tshark with 3 commands (578.7 ms) was slightly faster than Lossight (605.7 ms), within run-to-run variation; only the 5-command tshark run (909.2 ms) was slower. tshark is fast at dumping raw packet and conversation data, and its rows are the right tool when you need to inspect individual packets.
+- **Scale capture caveat:** on `large-hunt.pcap` Lossight also reports findings beyond the three planted scenarios (scan/sweep patterns, UDP volume, and one cleartext finding), so its large-capture output includes those too.
+
+Reproduce it with [`examples/run_benchmark.py`](examples/run_benchmark.py) (Python 3 standard library, `tshark` on `PATH`; Lossight must be in its trial or licensed, because the MCP server needs a trial or paid license):
+
+```bash
+python3 examples/generate_sample.py --scale 20 large-hunt.pcap
+python3 examples/run_benchmark.py --lossight /full/path/to/lossight-linux-amd64 examples/sample-hunt.pcap large-hunt.pcap
+```
+
+Timings depend on the machine; byte and character counts should match when the large capture is named `large-hunt.pcap`, because `capture_report` echoes the file name.
 
 ## Setup
 
@@ -187,7 +282,7 @@ Exit codes for `analyze`: `0` nothing at or above `--fail-on`, `1` findings, `2`
 
 Lossight is **commercial, closed-source software** made by PathProbe.
 
-- **Free 72-hour trial:** starts on first run, no card and no email. Includes 18 of the 25 MCP tools (`capture_compare` and `find_packets` need a paid license and return exit code 3 / an error during the trial). After the trial, the free tier still runs `capture_summary` counts.
+- **Free 72-hour trial:** starts on first run, no card and no email. Includes 23 of the 25 MCP tools (`capture_compare` and `find_packets` need a paid license and return exit code 3 / an error during the trial). After the trial, the free tier still runs `capture_summary` counts.
 - **Lossight:** **$19 USD one-time** (launch price **$14.99** with code `LOSSIGHTLAUNCH`, applied automatically by the buy link): https://getpathprobe.com/lossight/?price_id=pri_01m9rayk9hhrqpw7dxyvannxgg
 - **Bundles:** PathProbe Pro + Lossight **$24.99**; Lab Bundle + Lossight (PathProbe Pro + JackedIN + Lossight) **$34.99**.
 - **Rule updates:** 1 year of signed rule updates is included; renewal is $6.99/year. Lossight keeps working after the year; only new rule packs stop.
